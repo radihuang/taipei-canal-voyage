@@ -12,6 +12,16 @@ function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function pickWeighted(items, weightOf) {
+  const total = items.reduce((sum, it) => sum + weightOf(it), 0);
+  let r = Math.random() * total;
+  for (const it of items) {
+    r -= weightOf(it);
+    if (r < 0) return it;
+  }
+  return items[items.length - 1];
+}
+
 // 建立所有可去的目的地：12 個行政區 + 3 個地標
 function buildDestinations(blocks) {
   const list = [];
@@ -56,8 +66,10 @@ function createWaver() {
 }
 
 export class PassengerManager {
-  constructor(scene, blocks, groundY) {
+  // isUncollectedCard(key)：這個目的地有知識卡、而玩家還沒拿到，就提高被挑中的機率
+  constructor(scene, blocks, groundY, isUncollectedCard = () => false) {
     this.scene = scene;
+    this.isUncollectedCard = isUncollectedCard;
     this.blocks = blocks;
     this.groundY = groundY;
     this.destinations = buildDestinations(blocks);
@@ -81,9 +93,10 @@ export class PassengerManager {
     const candidates = this.destinations.filter(
       (d) => !d.blocks.includes(block) && !(d.key === `district:${block.district}`)
     );
-    // 地標比較熱門，權重加倍
-    const weighted = candidates.flatMap((d) => (d.isLandmark ? [d, d] : [d]));
-    const dest = pick(weighted);
+    // 地標比較熱門，權重加倍；還沒收集的知識卡地點再乘上倍數，免得最後幾張卡久等不到
+    const weightOf = (d) =>
+      (d.isLandmark ? 2 : 1) * (this.isUncollectedCard(d.key) ? PASSENGER_CONFIG.uncollectedWeight : 1);
+    const dest = pickWeighted(candidates, weightOf);
 
     const side = Math.floor(Math.random() * 4);
     const t = pick(SPOTS);

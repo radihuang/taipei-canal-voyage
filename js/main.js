@@ -93,8 +93,13 @@ playerBoat.group.position.copy(state.pos);
 scene.add(playerBoat.group);
 
 // 岸邊等船的乘客與船上乘客
-const passengers = new PassengerManager(scene, city.blocks, city.blockTop);
 const collectedCards = loadCollected(Object.keys(KNOWLEDGE_CARDS));
+const passengers = new PassengerManager(
+  scene,
+  city.blocks,
+  city.blockTop,
+  (k) => k in KNOWLEDGE_CARDS && !collectedCards.has(k)
+);
 const treasures = new TreasureManager(city.streetTrees, ANIMAL_KEYS, (k) => collectedCards.has(k));
 
 // 收下一張知識卡並跳出來給玩家看

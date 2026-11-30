@@ -88,7 +88,8 @@ export const LANDMARKS = {
 export const PASSENGER_CONFIG = {
   waitingCount: 14, // 地圖上同時有幾位在岸邊等船
   pickupRange: 6.5, // 船靠多近會接到人
-  dropRange: 27 // 距離目的地街廓中心多近算送達（街廓半寬 17 + 運河 10）
+  dropRange: 27, // 距離目的地街廓中心多近算送達（街廓半寬 17 + 運河 10）
+  uncollectedWeight: 4 // 還沒收集的知識卡地點，被乘客選為目的地的權重倍數
 };
 
 // 取得某世界座標所在（或最近）的街廓索引
