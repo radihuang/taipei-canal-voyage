@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { renderCertificate, shareBlob, downloadBlob } from "./certificate.js";
-import { WORLD_CONFIG, BOAT_TIERS, TIME_PRESETS, DISTRICT_GRID, DISTRICTS, LANDMARKS, TREE_NAMES, blockIndexAt } from "./config.js";
+import { WORLD_CONFIG, BOAT_TIERS, TIME_PRESETS, DISTRICT_GRID, DISTRICTS, LANDMARKS, TREE_NAMES, TREE_GAME_UNLOCK_SCORE, blockIndexAt } from "./config.js";
 
 export class GameUI {
   constructor({ onSelectTime, onSelectBoat }) {
@@ -336,6 +336,7 @@ export class GameUI {
       trees = ns.trees;
     }
 
+    this.currentTrees = trees;
     const text = `${district}區｜${canalText}`;
     const treeText = `行道樹：${trees.map((k) => TREE_NAMES[k]).join("、")}`;
     if (text !== this._lastLocation || treeText !== this._lastTrees) {
@@ -485,9 +486,12 @@ export class GameUI {
 
   // 送達知識卡：全部用 textContent／href 組裝，不用 innerHTML
   showKnowledgeCard(card, { collected, total, isNew }, license) {
-    const isAnimal = Boolean(card.image);
+    const isTree = Boolean(card.species);
+    const isAnimal = Boolean(card.image) && !isTree;
     const isBuilding = Boolean(card.district);
-    const label = isAnimal
+    const label = isTree
+      ? isNew ? "發現台北行道樹！" : "台北行道樹"
+      : isAnimal
       ? isNew ? "發現台灣動物！" : "台灣動物"
       : isBuilding
         ? isNew ? "發現台北建築！" : "台北建築"
@@ -496,6 +500,7 @@ export class GameUI {
     setCardImage(this.knowledgeImageEl, card);
     this.knowledgeTitleEl.textContent = card.title;
     this.knowledgeBodyEl.textContent = card.body;
+    renderFacts(document.getElementById("knowledge-facts"), card);
 
     this._renderSources(this.knowledgeSourcesEl, card, license);
 
@@ -533,7 +538,7 @@ export class GameUI {
   }
 
   updateCollectionCount() {
-    // HUD 只算計入破關的卡；建築卡在收藏冊裡另外計數
+    // HUD 只算計入破關的卡；建築卡、行道樹卡在收藏冊裡另外計數
     const core = coreKeys(this.collection.cards);
     this.collectionCountEl.textContent = `${countCollected(core, this.collection.collected)} / ${core.length}`;
   }
@@ -561,9 +566,10 @@ export class GameUI {
     this.collectionProgressEl.textContent = `已收集 ${coreGot} / ${core.length} 張。送乘客到目的地、在岸邊的樹上尋寶都能解鎖。`;
 
     const sections = [
-      { heading: "台北景點", keys: keys.filter((k) => !k.startsWith("animal:") && !k.startsWith("building:")) },
+      { heading: "台北景點", keys: keys.filter((k) => !/^(animal|building|tree):/.test(k)) },
       { heading: "台灣動物", keys: keys.filter((k) => k.startsWith("animal:")) },
-      { heading: "台北建築", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("building:")) }
+      { heading: "台北建築", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("building:")) },
+      { heading: "台北行道樹", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("tree:")) }
     ];
     this.collectionGridEl.replaceChildren();
     for (const section of sections) {
@@ -667,6 +673,7 @@ export class GameUI {
   _collectionTile(key, card, isCollected) {
     const isAnimal = key.startsWith("animal:");
     const isBuilding = key.startsWith("building:");
+    const isTree = key.startsWith("tree:");
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "collection-tile";
@@ -677,7 +684,7 @@ export class GameUI {
 
     if (isCollected) {
       title.textContent = card.title;
-      if (isAnimal) {
+      if (isAnimal || isTree) {
         tile.classList.add("has-image");
         const img = document.createElement("img");
         img.className = "collection-tile-image";
@@ -696,7 +703,9 @@ export class GameUI {
       tile.classList.add("locked");
       tile.disabled = true;
       title.textContent = "？？？";
-      if (isAnimal) {
+      if (isTree) {
+        hint.textContent = `${TREE_GAME_UNLOCK_SCORE} 分解鎖翻牌遊戲後取得`;
+      } else if (isAnimal) {
         hint.textContent = "在岸邊的樹上尋寶發現";
       } else if (isBuilding) {
         hint.textContent = `在${card.district}區的運河邊找找看`;
@@ -721,6 +730,7 @@ export class GameUI {
     setCardImage(document.getElementById("collection-detail-image"), card);
     document.getElementById("collection-detail-title").textContent = card.title;
     document.getElementById("collection-detail-body").textContent = card.body;
+    renderFacts(document.getElementById("collection-detail-facts"), card);
     this._renderSources(document.getElementById("collection-detail-sources"), card, license);
     this._disarmClear();
     this.collectionGridEl.classList.add("hidden");
@@ -947,6 +957,7 @@ const GUIDE_STEPS = [
   { icon: "⛵", title: "搭別人的船", text: "靠近帆船或海盜船，按 E 或點「搭便車」，就能收起自己的船、跳上對方甲板一起漂流。" },
   { icon: "🙋", title: "載客", text: "開帆船或海盜船時，靠近岸邊舉手的人就會上船。開到他頭上寫的目的地旁的運河就送達，路程越遠分數越高，還會拿到一張在地知識卡。" },
   { icon: "❗", title: "岸邊尋寶", text: "開到岸邊的樹旁時，樹上可能冒出「！」，點一下就會發現藏在樹上的台灣動物。" },
+  { icon: "🌳", title: "行道樹翻牌", text: `交友分數到 ${TREE_GAME_UNLOCK_SCORE} 分，左上面板會出現「行道樹翻牌」。翻到一對一樣的牌，就能認識你現在這條運河的行道樹。` },
   { icon: "📖", title: "知識卡收藏冊", text: "左上面板的「📖 知識卡」隨時打開收藏冊。覺得面板擋畫面時，點面板下方的「收起知識卡與船」，要用再展開。" },
   {
     icon: "🌅",
@@ -968,9 +979,22 @@ function setCardImage(img, card) {
   img.src = card.image;
 }
 
-// 計入破關的卡（建築卡除外）與其中已收集的張數
+// 計入破關的卡（建築卡、行道樹卡除外）與其中已收集的張數
 function coreKeys(cards) {
-  return Object.keys(cards).filter((k) => !k.startsWith("building:"));
+  return Object.keys(cards).filter((k) => !k.startsWith("building:") && !k.startsWith("tree:"));
+}
+
+// 行道樹卡的海拔、葉、花、果、台北；其他卡沒有 facts 就藏起來
+function renderFacts(dl, card) {
+  dl.replaceChildren();
+  dl.classList.toggle("hidden", !card.facts);
+  for (const [label, text] of card.facts || []) {
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = text;
+    dl.append(dt, dd);
+  }
 }
 function countCollected(keys, collected) {
   return keys.filter((k) => collected.has(k)).length;

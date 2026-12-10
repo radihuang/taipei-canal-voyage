@@ -15,6 +15,9 @@ export const TREE_NAMES = {
   royalpalm: "大王椰子"
 };
 
+// 這一局分數第一次到這裡，就解鎖行道樹翻牌遊戲（解鎖會存檔，之後隨時可玩）
+export const TREE_GAME_UNLOCK_SCORE = 300;
+
 const LINES = [-175, -125, -75, -25, 25, 75, 125, 175];
 
 export const WORLD_CONFIG = {

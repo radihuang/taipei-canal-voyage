@@ -467,6 +467,32 @@ body.theme-night .boat-pill {
   margin-bottom: 8px;
 }
 
+/* 行道樹卡：海拔、葉、花、果、台北 */
+.knowledge-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.knowledge-facts dt {
+  font-weight: 700;
+  color: #4f7a46;
+  white-space: nowrap;
+}
+
+.knowledge-facts dd {
+  margin: 0;
+}
+
+/* 樹的簡圖是透明背景，墊一層淡綠 */
+.knowledge-image[src*="assets/trees/"],
+.collection-tile-image[src*="assets/trees/"] {
+  background: #eaf2e3;
+}
+
 .knowledge-sources {
   list-style: none;
   font-size: 11px;
@@ -674,6 +700,113 @@ body.theme-night .collection-btn {
   box-shadow: 0 6px 16px rgba(95, 120, 147, 0.45);
   font-size: 17px;
   font-weight: 400;
+}
+
+/* ===== 行道樹翻牌 ===== */
+.treegame-overlay {
+  z-index: 46;
+}
+
+.treegame-panel {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 18px 18px 20px;
+}
+
+.treegame-status {
+  min-height: 1lh;
+  margin: 4px 0 12px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.treegame-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.treegame-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid rgba(79, 122, 70, 0.35);
+  border-radius: 14px;
+  background: linear-gradient(160deg, #8fbf7a, #4f7a46);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.treegame-cell:hover:not(:disabled):not(.open) {
+  transform: translateY(-2px);
+}
+
+.treegame-cell:focus-visible {
+  outline: 2px solid #f26b3a;
+  outline-offset: 2px;
+}
+
+.treegame-back,
+.treegame-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.treegame-back {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.treegame-face {
+  visibility: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.treegame-face img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+
+.treegame-icon {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.treegame-cell.open {
+  background: #fbf7f0;
+  cursor: default;
+}
+
+.treegame-cell.open .treegame-back {
+  visibility: hidden;
+}
+
+.treegame-cell.open .treegame-face {
+  visibility: visible;
+}
+
+.treegame-cell.matched {
+  background: #eaf2e3;
+  box-shadow: 0 0 0 3px #e8c547;
+}
+
+.treegame-cell.center {
+  background: linear-gradient(160deg, #f6d98a, #e8a547);
+  cursor: default;
+}
+
+.treegame-cell.center.open {
+  background: #eaf2e3;
 }
 
 @keyframes treasureBob {

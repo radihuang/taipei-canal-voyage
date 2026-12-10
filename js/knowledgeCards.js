@@ -253,9 +253,108 @@ Object.assign(KNOWLEDGE_CARDS, {
   }
 });
 
+// ===== 台北行道樹卡 =====
+// 海拔、葉、花、果來自林業及自然保育署「臺灣原生樹木推廣及媒合平臺」各樹種頁，整理成欄位，不轉錄頁面文字。
+// 平臺頁面本身有兩處對不起來，所以這批不放學名與科名：楓香科名寫「蕈樹科 HAMAMELIDACEAE」、茄苳學名拼成 jabanica。
+// 楓香的海拔欄寫 900～2000 公尺，與同頁「全島低中海拔山區」矛盾，只寫分布描述。
+// 「台北」一欄依臺北市行道樹開放資料（2026-12-10 版，89,807 棵）統計，同一條路的各段合併計算。
+// 簡圖是遊戲裡 trees.js 的模型渲染成的圖。先做 5 種原生樹；外來種（小葉欖仁、白千層、阿勃勒、大王椰子）平臺沒有，之後另找來源。
+// 行道樹卡不計入破關，在 300 分解鎖的翻牌小遊戲裡取得。2026-12-10 核對。
+const NATIVE_TREE = (id) => `https://nativetree.forest.gov.tw/Tree/Info/${id}`;
+const TREE_DATA = { label: "臺北市行道樹開放資料（2026-12-10 版）", url: "https://data.taipei/dataset/detail?id=7a49d00c-a5ff-4a6b-be9e-aaa6dc1ff7e8" };
+const TREE_IMG = (species) => `assets/trees/${species}.webp`;
+Object.assign(KNOWLEDGE_CARDS, {
+  "tree:camphor": {
+    title: "樟樹",
+    species: "camphor",
+    image: TREE_IMG("camphor"),
+    body: "臺灣原生樹種，全島低中海拔的森林都找得到。",
+    facts: [
+      ["海拔", "0～1,800 公尺"],
+      ["葉", "單葉互生，常綠"],
+      ["花", "綠色小花排成圓錐花序，2～4 月開"],
+      ["果", "核果 0.6～0.8 公分，9～12 月熟成黑色"],
+      ["台北", "行道樹約 8,374 棵，數量排第 3；最多在中山北路、仁愛路、敦化北路"]
+    ],
+    sources: [
+      { label: "林業署臺灣原生樹木平臺：樟樹", url: NATIVE_TREE("ba6879a26e3e45ae8bdee46960f59719") },
+      TREE_DATA
+    ]
+  },
+  "tree:goldenrain": {
+    title: "臺灣欒樹",
+    species: "goldenrain",
+    image: TREE_IMG("goldenrain"),
+    body: "全世界只分布在臺灣，全島中低海拔山區都有。",
+    facts: [
+      ["海拔", "0～1,200 公尺"],
+      ["葉", "羽狀複葉互生，落葉，秋冬會變色"],
+      ["花", "黃色小花排成圓錐花序，8～10 月開"],
+      ["果", "蒴果約 3 公分，10～12 月熟成褐色"],
+      ["台北", "行道樹約 6,294 棵，數量排第 5；最多在忠誠路、敦化南路、忠孝東路"]
+    ],
+    sources: [
+      { label: "林業署臺灣原生樹木平臺：臺灣欒樹", url: NATIVE_TREE("89fb5ab2a2c74085a021fc298549e69c") },
+      TREE_DATA
+    ]
+  },
+  "tree:sweetgum": {
+    title: "楓香",
+    species: "sweetgum",
+    image: TREE_IMG("sweetgum"),
+    body: "分布在中國和臺灣，臺灣全島低中海拔山區都有。",
+    facts: [
+      ["海拔", "全島低中海拔山區"],
+      ["葉", "單葉互生，落葉，秋冬會變色"],
+      ["花", "黃色小花排成頭狀花序，4～5 月開"],
+      ["果", "蒴果 2.5～3 公分，10～11 月熟成褐色"],
+      ["台北", "行道樹約 7,627 棵，數量排第 4；最多在中山北路、至善路、南京東路"]
+    ],
+    sources: [
+      { label: "林業署臺灣原生樹木平臺：楓香", url: NATIVE_TREE("2d3f9adf863f426d94a2fad294582e4c") },
+      TREE_DATA
+    ]
+  },
+  "tree:bishopwood": {
+    title: "茄苳",
+    species: "bishopwood",
+    image: TREE_IMG("bishopwood"),
+    body: "臺灣全島低到中海拔的森林都有，中國、印度和東南亞也看得到。平臺上寫作「茄冬」。",
+    facts: [
+      ["海拔", "0～700 公尺"],
+      ["葉", "三出複葉互生，常綠，淺綠色"],
+      ["花", "綠色小花排成總狀花序，1～3 月開"],
+      ["果", "漿果約 1 公分，8 月到隔年 3 月熟成褐色"],
+      ["台北", "行道樹約 10,147 棵，數量排第 2；最多在忠孝東路、民生東路、大度路"]
+    ],
+    sources: [
+      { label: "林業署臺灣原生樹木平臺：茄冬", url: NATIVE_TREE("2363581139fe4bd3b42131040fa1ddaa") },
+      TREE_DATA
+    ]
+  },
+  "tree:chinaberry": {
+    title: "苦楝",
+    species: "chinaberry",
+    image: TREE_IMG("chinaberry"),
+    body: "臺灣全島平地和低海拔丘陵都有。平臺上叫「楝樹」，並標示為有毒植物。",
+    facts: [
+      ["海拔", "0～300 公尺"],
+      ["葉", "奇數羽狀複葉，落葉"],
+      ["花", "紫色小花排成圓錐花序，2～5 月開"],
+      ["果", "核果 1～1.5 公分，8～11 月熟成黃色"],
+      ["台北", "行道樹約 1,813 棵，數量排第 11；最多在堤頂大道、大度路、福國路"]
+    ],
+    sources: [
+      { label: "林業署臺灣原生樹木平臺：楝樹", url: NATIVE_TREE("d379c3e0ab444b55bf4b1c51425013b6") },
+      TREE_DATA
+    ]
+  }
+});
+
 export const ANIMAL_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => k.startsWith("animal:"));
 export const BUILDING_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => k.startsWith("building:"));
-// 計入破關的卡：地標、行政區、動物
-export const CORE_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => !k.startsWith("building:"));
+export const TREE_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => k.startsWith("tree:"));
+// 計入破關的卡：地標、行政區、動物（建築卡、行道樹卡另外計數）
+export const CORE_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => !k.startsWith("building:") && !k.startsWith("tree:"));
 
 export const KNOWLEDGE_LICENSE = { label: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" };

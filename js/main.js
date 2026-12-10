@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { WORLD_CONFIG, BOAT_TIERS, TIME_PRESETS } from "./config.js";
+import { WORLD_CONFIG, BOAT_TIERS, TIME_PRESETS, TREE_GAME_UNLOCK_SCORE } from "./config.js";
 import { buildTaipeiCity } from "./city.js";
 import { createBoatMesh, createMinimalCharacter } from "./boats.js";
 import { NPCManager } from "./npc.js";
@@ -8,9 +8,10 @@ import { GameUI } from "./ui.js";
 import { PedestrianManager } from "./pedestrians.js";
 import { updateSeeThrough } from "./seeThrough.js";
 import { PassengerManager } from "./passengers.js";
-import { KNOWLEDGE_CARDS, KNOWLEDGE_LICENSE, ANIMAL_KEYS, BUILDING_KEYS, CORE_KEYS } from "./knowledgeCards.js";
+import { KNOWLEDGE_CARDS, KNOWLEDGE_LICENSE, ANIMAL_KEYS, BUILDING_KEYS, TREE_KEYS, CORE_KEYS } from "./knowledgeCards.js";
 import { TreasureManager } from "./treasures.js";
 import { BuildingSpots } from "./buildings.js";
+import { TreeMatch } from "./treeMatch.js";
 import { loadCollected, saveCollected, clearCollected } from "./cardCollection.js";
 
 // ===== 1. 建立 Three.js 場景、紀念碑谷低視角攝影機與渲染器 =====
@@ -116,7 +117,7 @@ function collectCard(key) {
     saveCollected(collectedCards);
     ui.updateCollectionCount();
   }
-  const group = key.startsWith("building:") ? BUILDING_KEYS : CORE_KEYS;
+  const group = key.startsWith("building:") ? BUILDING_KEYS : key.startsWith("tree:") ? TREE_KEYS : CORE_KEYS;
   ui.showKnowledgeCard(card, {
     collected: countIn(group),
     total: group.length,
@@ -237,6 +238,11 @@ function switchPlayerBoat(newTier, { announce = false } = {}) {
 function addScore(points) {
   const before = state.score;
   state.score += points;
+
+  if (!treeGameUnlocked && state.score >= TREE_GAME_UNLOCK_SCORE) {
+    unlockTreeGame();
+    ui.showToast(`🎉 解鎖「行道樹翻牌」！點左上面板的「🌳 行道樹翻牌」，翻到一對一樣的牌就能認識一棵樹`);
+  }
 
   for (const preset of Object.values(TIME_PRESETS)) {
     if (preset.unlockScore > before && preset.unlockScore <= state.score) {
@@ -383,6 +389,47 @@ ui.onBuildingClick = (key) => {
   ui.showToast(`找到了${KNOWLEDGE_CARDS[key].title}！`);
   collectCard(key);
 };
+// ===== 行道樹翻牌：分數第一次到 TREE_GAME_UNLOCK_SCORE 解鎖，解鎖狀態存在瀏覽器 =====
+const TREE_GAME_KEY = "taipei-canal-voyage:tree-game-unlocked";
+let treeGameUnlocked = false;
+try {
+  treeGameUnlocked = localStorage.getItem(TREE_GAME_KEY) === "1";
+} catch {
+  // 無痕模式讀不到就當沒解鎖，這一局到分數再解鎖
+}
+const treeGameBtn = document.getElementById("treegame-btn");
+function unlockTreeGame() {
+  treeGameUnlocked = true;
+  treeGameBtn.classList.remove("hidden");
+  try {
+    localStorage.setItem(TREE_GAME_KEY, "1");
+  } catch {
+    // 存不進去就只在這一局有效
+  }
+}
+if (treeGameUnlocked) treeGameBtn.classList.remove("hidden");
+
+// 挑這一局要認識的樹：目前運河的樹（還沒收過的優先）→ 其他還沒收過的 → 都收過就重玩目前運河的樹
+function pickTreeKey() {
+  const here = (ui.currentTrees || []).map((s) => `tree:${s}`).filter((k) => k in KNOWLEDGE_CARDS);
+  return (
+    here.find((k) => !collectedCards.has(k)) ||
+    TREE_KEYS.find((k) => !collectedCards.has(k)) ||
+    here[0] ||
+    TREE_KEYS[Math.floor(Math.random() * TREE_KEYS.length)]
+  );
+}
+const treeMatch = new TreeMatch({
+  onWin: (key) => {
+    spawnCelebration(state.pos, 0x8fd16a, 16);
+    collectCard(key);
+  }
+});
+treeGameBtn.addEventListener("click", () => {
+  const key = pickTreeKey();
+  treeMatch.open(key, KNOWLEDGE_CARDS[key]);
+});
+
 ui.initFinale({
   getInfo: () => ({
     total: CORE_KEYS.length,
@@ -677,5 +724,5 @@ animate();
 
 // 測試用：網址加上 ?debug 才會開放，讓自動化測試能直接移動船與加分
 if (new URLSearchParams(location.search).has("debug")) {
-  window.__game = { state, passengers, addScore, switchPlayerBoat, getBoat: () => playerBoat, getZoom: () => zoomFactor, treasures, buildings, collectCard };
+  window.__game = { state, passengers, addScore, switchPlayerBoat, getBoat: () => playerBoat, getZoom: () => zoomFactor, treasures, buildings, collectCard, treeMatch, pickTreeKey };
 }
