@@ -755,11 +755,11 @@ export class GameUI {
     const nav = document.createElement("nav");
     nav.className = "collection-pager";
     nav.setAttribute("aria-label", "收藏冊翻頁");
-    const arrow = (text, step, label) => {
+    // 箭頭用 CSS 畫，不用「‹ ›」字元：字元在字型裡位置偏低，按鈕裡看起來沉在下面
+    const arrow = (step, label) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "collection-pager-arrow";
-      b.textContent = text;
+      b.className = `collection-pager-arrow ${step < 0 ? "prev" : "next"}`;
       b.setAttribute("aria-label", label);
       b.disabled = page + step < 0 || page + step >= pages.length;
       b.addEventListener("click", () => this._turnCollectionPage(step));
@@ -780,7 +780,7 @@ export class GameUI {
       });
       dots.append(d);
     });
-    nav.append(arrow("‹", -1, "上一頁"), dots, arrow("›", 1, "下一頁"));
+    nav.append(arrow(-1, "上一頁"), dots, arrow(1, "下一頁"));
     return nav;
   }
 
