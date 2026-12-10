@@ -108,6 +108,8 @@ export class InputController {
     window.addEventListener(
       "wheel",
       (e) => {
+        // 只在遊戲畫面上滾才縮放；在知識卡、收藏冊等面板上滾是在捲內容，鏡頭不動（跟雙指縮放一樣只認畫布）
+        if (!e.target.closest?.("#canvas-container")) return;
         if (Math.abs(e.deltaY) > 0) {
           this.onZoom?.(e.deltaY * 0.0015);
         }
