@@ -64,8 +64,25 @@ export class GameUI {
     // 收藏冊開著時，按鍵不傳給遊戲（否則在卡片上按 Enter 會同時觸發登船）
     this.collectionEl.addEventListener("keydown", (e) => {
       if (e.key === "Escape") this.closeCollection();
+      // 方向鍵左右翻頁（看單張卡時不翻）
+      if (!this.collectionGridEl.classList.contains("hidden")) {
+        if (e.key === "ArrowLeft") this._turnCollectionPage(-1);
+        if (e.key === "ArrowRight") this._turnCollectionPage(1);
+      }
       e.stopPropagation();
     });
+    // 手機左右滑翻頁：水平位移夠大、且比垂直位移大才算
+    let swipeStart = null;
+    this.collectionGridEl.addEventListener("touchstart", (e) => {
+      swipeStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    }, { passive: true });
+    this.collectionGridEl.addEventListener("touchend", (e) => {
+      if (!swipeStart) return;
+      const dx = e.changedTouches[0].clientX - swipeStart.x;
+      const dy = e.changedTouches[0].clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) this._turnCollectionPage(dx < 0 ? 1 : -1);
+    }, { passive: true });
 
     this.npcDomMap = new Map();
     this.playerBubbleEl = this._createBubbleEl();
@@ -546,6 +563,7 @@ export class GameUI {
   openCollection() {
     if (!this.collection) return;
     this.hideKnowledgeCard();
+    this.collectionPage = 0;
     this._showCollectionGrid();
     this.collectionEl.classList.remove("hidden");
     document.getElementById("collection-close").focus();
@@ -571,18 +589,20 @@ export class GameUI {
       { heading: "台北建築", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("building:")) },
       { heading: "台北行道樹", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("tree:")) }
     ];
-    this.collectionGridEl.replaceChildren();
-    for (const section of sections) {
-      if (!section.keys.length) continue;
-      const got = section.keys.filter((k) => collected.has(k)).length;
-      const h = document.createElement("h3");
-      h.className = "collection-section-heading";
-      h.textContent = `${section.heading} ${got} / ${section.keys.length}${section.note || ""}`;
-      const grid = document.createElement("div");
-      grid.className = "collection-section-grid";
-      for (const key of section.keys) grid.append(this._collectionTile(key, cards[key], collected.has(key)));
-      this.collectionGridEl.append(h, grid);
-    }
+    // 一區一頁，左右翻；看完單張卡回來停在同一頁
+    const pages = sections.filter((s) => s.keys.length);
+    this.collectionPageCount = pages.length;
+    const page = Math.min(Math.max(this.collectionPage || 0, 0), pages.length - 1);
+    this.collectionPage = page;
+    const section = pages[page];
+    const got = section.keys.filter((k) => collected.has(k)).length;
+    const h = document.createElement("h3");
+    h.className = "collection-section-heading";
+    h.textContent = `${section.heading} ${got} / ${section.keys.length}${section.note || ""}`;
+    const grid = document.createElement("div");
+    grid.className = "collection-section-grid";
+    for (const key of section.keys) grid.append(this._collectionTile(key, cards[key], collected.has(key)));
+    this.collectionGridEl.replaceChildren(h, grid, this._collectionPager(pages, page));
 
     this.collectionClearBtn.disabled = collected.size === 0;
     document.getElementById("certificate-open").classList.toggle("hidden", coreGot < core.length);
@@ -722,6 +742,46 @@ export class GameUI {
     if (hint.textContent) text.append(hint);
     tile.append(text);
     return tile;
+  }
+
+  _turnCollectionPage(step) {
+    const next = (this.collectionPage || 0) + step;
+    if (next < 0 || next >= this.collectionPageCount) return;
+    this.collectionPage = next;
+    this._showCollectionGrid();
+  }
+
+  _collectionPager(pages, page) {
+    const nav = document.createElement("nav");
+    nav.className = "collection-pager";
+    nav.setAttribute("aria-label", "收藏冊翻頁");
+    const arrow = (text, step, label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "collection-pager-arrow";
+      b.textContent = text;
+      b.setAttribute("aria-label", label);
+      b.disabled = page + step < 0 || page + step >= pages.length;
+      b.addEventListener("click", () => this._turnCollectionPage(step));
+      return b;
+    };
+    const dots = document.createElement("span");
+    dots.className = "collection-pager-dots";
+    pages.forEach((p, i) => {
+      const d = document.createElement("button");
+      d.type = "button";
+      d.className = "collection-pager-dot";
+      d.classList.toggle("active", i === page);
+      d.setAttribute("aria-label", `第 ${i + 1} 頁：${p.heading}`);
+      if (i === page) d.setAttribute("aria-current", "page");
+      d.addEventListener("click", () => {
+        this.collectionPage = i;
+        this._showCollectionGrid();
+      });
+      dots.append(d);
+    });
+    nav.append(arrow("‹", -1, "上一頁"), dots, arrow("›", 1, "下一頁"));
+    return nav;
   }
 
   _showCollectionDetail(key) {

@@ -625,6 +625,71 @@ body.theme-night .collection-btn {
   gap: 8px;
 }
 
+/* 收藏冊翻頁 */
+.collection-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.collection-pager-arrow {
+  width: 44px;
+  height: 36px;
+  border: 1px solid rgba(242, 107, 58, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 246, 228, 0.7);
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.collection-pager-arrow:hover:not(:disabled) {
+  background: rgba(255, 236, 205, 0.95);
+}
+
+.collection-pager-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.collection-pager-arrow:focus-visible,
+.collection-pager-dot:focus-visible {
+  outline: 2px solid #f26b3a;
+  outline-offset: 2px;
+}
+
+.collection-pager-dots {
+  display: flex;
+  gap: 4px;
+}
+
+/* 圓點看起來 8px，熱區撐到 24px 方便手指點 */
+.collection-pager-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.collection-pager-dot::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: rgba(60, 72, 96, 0.25);
+}
+
+.collection-pager-dot.active::before {
+  background: #f26b3a;
+}
+
 /* 圖放在名字上方：放旁邊時 375px 寬會把「長鬃山羊」折成兩行 */
 .collection-tile.has-image {
   gap: 6px;
