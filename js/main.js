@@ -373,7 +373,7 @@ ui.onTreasureClick = (id) => {
   const found = treasures.claim(id);
   if (!found) return;
   spawnCelebration(new THREE.Vector3(found.tree.x, found.tree.y + 4, found.tree.z), 0x8fd16a, 16);
-  ui.showToast(`在樹上發現了${KNOWLEDGE_CARDS[found.key].title}！`);
+  ui.showToast(`發現了${KNOWLEDGE_CARDS[found.key].title}！`);
   collectCard(found.key);
 };
 ui.onBuildingClick = (key) => {
