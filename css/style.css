@@ -668,6 +668,14 @@ body.theme-night .collection-btn {
   outline-offset: 3px;
 }
 
+/* 建築標記：跟「！」同一套行為，換成藍灰色與建築圖示 */
+.building-mark {
+  background: linear-gradient(135deg, #a9bcd0, #5f7893);
+  box-shadow: 0 6px 16px rgba(95, 120, 147, 0.45);
+  font-size: 17px;
+  font-weight: 400;
+}
+
 @keyframes treasureBob {
   0%, 100% { margin-top: 0; }
   50% { margin-top: -6px; }

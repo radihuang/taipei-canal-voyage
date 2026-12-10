@@ -486,7 +486,12 @@ export class GameUI {
   // 送達知識卡：全部用 textContent／href 組裝，不用 innerHTML
   showKnowledgeCard(card, { collected, total, isNew }, license) {
     const isAnimal = Boolean(card.image);
-    const label = isAnimal ? (isNew ? "發現台灣動物！" : "台灣動物") : isNew ? "新知識卡" : "知識卡";
+    const isBuilding = Boolean(card.district);
+    const label = isAnimal
+      ? isNew ? "發現台灣動物！" : "台灣動物"
+      : isBuilding
+        ? isNew ? "發現台北建築！" : "台北建築"
+        : isNew ? "新知識卡" : "知識卡";
     this.knowledgeEyebrowEl.textContent = `${label} ${collected} / ${total}`;
     setCardImage(this.knowledgeImageEl, card);
     this.knowledgeTitleEl.textContent = card.title;
@@ -528,8 +533,9 @@ export class GameUI {
   }
 
   updateCollectionCount() {
-    const { cards, collected } = this.collection;
-    this.collectionCountEl.textContent = `${collected.size} / ${Object.keys(cards).length}`;
+    // HUD 只算計入破關的卡；建築卡在收藏冊裡另外計數
+    const core = coreKeys(this.collection.cards);
+    this.collectionCountEl.textContent = `${countCollected(core, this.collection.collected)} / ${core.length}`;
   }
 
   openCollection() {
@@ -550,11 +556,14 @@ export class GameUI {
   _showCollectionGrid() {
     const { cards, collected } = this.collection;
     const keys = Object.keys(cards);
-    this.collectionProgressEl.textContent = `已收集 ${collected.size} / ${keys.length} 張。送乘客到目的地、在岸邊的樹上尋寶都能解鎖。`;
+    const core = coreKeys(cards);
+    const coreGot = countCollected(core, collected);
+    this.collectionProgressEl.textContent = `已收集 ${coreGot} / ${core.length} 張。送乘客到目的地、在岸邊的樹上尋寶都能解鎖。`;
 
     const sections = [
-      { heading: "台北景點", keys: keys.filter((k) => !k.startsWith("animal:")) },
-      { heading: "台灣動物", keys: keys.filter((k) => k.startsWith("animal:")) }
+      { heading: "台北景點", keys: keys.filter((k) => !k.startsWith("animal:") && !k.startsWith("building:")) },
+      { heading: "台灣動物", keys: keys.filter((k) => k.startsWith("animal:")) },
+      { heading: "台北建築", note: "（不計入破關）", keys: keys.filter((k) => k.startsWith("building:")) }
     ];
     this.collectionGridEl.replaceChildren();
     for (const section of sections) {
@@ -562,7 +571,7 @@ export class GameUI {
       const got = section.keys.filter((k) => collected.has(k)).length;
       const h = document.createElement("h3");
       h.className = "collection-section-heading";
-      h.textContent = `${section.heading} ${got} / ${section.keys.length}`;
+      h.textContent = `${section.heading} ${got} / ${section.keys.length}${section.note || ""}`;
       const grid = document.createElement("div");
       grid.className = "collection-section-grid";
       for (const key of section.keys) grid.append(this._collectionTile(key, cards[key], collected.has(key)));
@@ -570,7 +579,7 @@ export class GameUI {
     }
 
     this.collectionClearBtn.disabled = collected.size === 0;
-    document.getElementById("certificate-open").classList.toggle("hidden", collected.size < keys.length);
+    document.getElementById("certificate-open").classList.toggle("hidden", coreGot < core.length);
     this.collectionGridEl.classList.remove("hidden");
     this.collectionProgressEl.classList.remove("hidden");
     this.collectionFooterEl.classList.remove("hidden");
@@ -657,6 +666,7 @@ export class GameUI {
 
   _collectionTile(key, card, isCollected) {
     const isAnimal = key.startsWith("animal:");
+    const isBuilding = key.startsWith("building:");
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "collection-tile";
@@ -674,6 +684,8 @@ export class GameUI {
         img.alt = "";
         setCardImage(img, card);
         tile.prepend(img);
+      } else if (isBuilding) {
+        hint.textContent = `${card.district}區`;
       } else {
         // 地標卡的卡名就是地名，不重複寫
         const label = destLabel(key, card);
@@ -686,6 +698,8 @@ export class GameUI {
       title.textContent = "？？？";
       if (isAnimal) {
         hint.textContent = "在岸邊的樹上尋寶發現";
+      } else if (isBuilding) {
+        hint.textContent = `在${card.district}區的運河邊找找看`;
       } else {
         const name = document.createElement("span");
         name.className = "nowrap";
@@ -739,40 +753,62 @@ export class GameUI {
   // 岸邊樹上冒出的「！」：跟著樹的位置移動，點了交給 onTreasureClick
   updateTreasureMarks(camera, visible) {
     if (!this.treasureDomMap) this.treasureDomMap = new Map();
+    this._updateMarks(camera, this.treasureDomMap, visible, (t) => [t.tree.x, t.tree.y + 6.2, t.tree.z], (t) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "treasure-mark";
+      el.textContent = "！";
+      el.setAttribute("aria-label", "樹上好像有動物，點一下看看");
+      el.addEventListener("click", () => this.onTreasureClick?.(t.id));
+      return el;
+    });
+  }
+
+  // 街廓上方冒出的建築標記，點了交給 onBuildingClick
+  updateBuildingMarks(camera, visible) {
+    if (!this.buildingDomMap) this.buildingDomMap = new Map();
+    this._updateMarks(camera, this.buildingDomMap, visible, (b) => [b.markX, b.markY, b.markZ], (b) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "treasure-mark building-mark";
+      el.textContent = "🏛";
+      el.setAttribute("aria-label", "這裡有一棟知名建築，點一下看看");
+      el.addEventListener("click", () => this.onBuildingClick?.(b.key));
+      return el;
+    });
+  }
+
+  // 把世界座標上的標記投影到畫面上；visible 裡沒有的標記就移除
+  _updateMarks(camera, domMap, visible, posOf, createEl) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const proj = new THREE.Vector3();
     const alive = new Set();
+    let safe = null;
     for (const t of visible) {
       alive.add(t.id);
-      let el = this.treasureDomMap.get(t.id);
+      let el = domMap.get(t.id);
       if (!el) {
-        el = document.createElement("button");
-        el.type = "button";
-        el.className = "treasure-mark";
-        el.textContent = "！";
-        el.setAttribute("aria-label", "樹上好像有動物，點一下看看");
-        el.addEventListener("click", () => this.onTreasureClick?.(t.id));
+        el = createEl(t);
         this.treasureLayer.appendChild(el);
-        this.treasureDomMap.set(t.id, el);
+        domMap.set(t.id, el);
       }
-      proj.set(t.tree.x, t.tree.y + 6.2, t.tree.z).project(camera);
+      proj.set(...posOf(t)).project(camera);
       const offscreen = proj.z >= 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05;
       el.classList.toggle("hidden", offscreen);
       if (!offscreen) {
-        // 手機畫面窄，樹常落在上方面板或下方搖桿底下，點不到；把「！」夾回能點的範圍
-        const safe = visible.length ? (this._treasureSafe ??= this._treasureSafeArea()) : null;
+        // 手機畫面窄，標記常落在上方面板或下方搖桿底下，點不到；把標記夾回能點的範圍
+        safe ??= this._treasureSafeArea();
         const x = Math.min(Math.max(((proj.x + 1) / 2) * w, safe.left), safe.right);
         const y = Math.min(Math.max(((1 - proj.y) / 2) * h, safe.top), safe.bottom);
         el.style.left = `${x}px`;
         el.style.top = `${y}px`;
       }
     }
-    this._treasureSafe = null;
-    for (const [id, el] of this.treasureDomMap) {
+    for (const [id, el] of domMap) {
       if (!alive.has(id)) {
         el.remove();
-        this.treasureDomMap.delete(id);
+        domMap.delete(id);
       }
     }
   }
@@ -930,6 +966,14 @@ function setCardImage(img, card) {
   img.alt = img.classList.contains("collection-tile-image") ? "" : card.title;
   img.onerror = () => img.classList.add("hidden");
   img.src = card.image;
+}
+
+// 計入破關的卡（建築卡除外）與其中已收集的張數
+function coreKeys(cards) {
+  return Object.keys(cards).filter((k) => !k.startsWith("building:"));
+}
+function countCollected(keys, collected) {
+  return keys.filter((k) => collected.has(k)).length;
 }
 
 // 收藏冊上顯示的目的地名稱，與乘客頭上的字一致（同 passengers.js 的 label）

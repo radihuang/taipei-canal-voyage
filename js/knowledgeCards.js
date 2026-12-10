@@ -216,6 +216,46 @@ Object.assign(KNOWLEDGE_CARDS, {
   }
 });
 
+// ===== 台北建築卡 =====
+// 參考《台灣建築地圖 VOL.01 台北市》（田園城市，2018）的分區架構，試點三棟。
+// 內容只用官方或機構的原始資料，文字自行撰寫，不轉錄書中文字。2026-12-10 核對。
+// block 是這棟建築所在的街廓（"ix,iz"，對應 config.js 的 DISTRICT_GRID），船開到它旁邊的運河才找得到。
+// 建築卡不計入破關（CORE_KEYS），收藏冊另外計數。
+Object.assign(KNOWLEDGE_CARDS, {
+  "building:tfam": {
+    title: "臺北市立美術館",
+    district: "中山",
+    block: "3,1",
+    body: "1983 年開館，由臺灣戰後第一代建築師高而潘設計，是臺灣第一座現當代公共美術館。設計結合柯比意的管狀意象、傳統四合院與斗拱，發展成可以往外擴充的「立體四合院」；外觀採用當時只用在橋樑上的預力結構，井字環繞的中庭把天光引進館內。",
+    sources: [
+      { label: "北美館新聞稿：追思高而潘建築師（2023）", url: "https://www.tfam.museum/News/News_page.aspx?id=1699&ddlLang=zh-tw" },
+      { label: "現代美術+：北美館典藏庫房規劃設計（2022）", url: "https://map.tfam.museum/content/MA0206_05" }
+    ]
+  },
+  "building:tmc": {
+    title: "臺北流行音樂中心",
+    district: "南港",
+    block: "6,3",
+    body: "2010 年國際競圖由美國 RUR Architecture 與宗邁建築師事務所拿下首獎，靈感來自古羅馬廣場，用環形空間把演出、市集和商業串在一起，南北兩塊基地以造型天橋相連。北基地殼狀造型的表演廳可容納約 5,000 人，2020 年 9 月 5 日以開幕演唱會正式啟用。",
+    sources: [
+      { label: "臺北流行音樂中心：中心簡介", url: "https://www.tmc.taipei/tw/introduction" },
+      { label: "臺北流行音樂中心：大事記", url: "https://www.tmc.taipei/tw/time-line" }
+    ]
+  },
+  "building:zhinanGondola": {
+    title: "貓空纜車指南宮站",
+    district: "文山",
+    block: "4,6",
+    body: "貓空纜車 2007 年 7 月 4 日通車，全長 4.03 公里，是臺北市第一條觀光休閒遊憩纜車。從動物園站出發，在轉角二站轉 90 度後以 35 度角一路爬升，抵達全線地勢最高的指南宮站，再順著陡坡跨過指南溪溪谷，到終點貓空站。",
+    sources: [
+      { label: "臺北市政府年鑑〈封面故事：貓空纜車〉（2008）", url: "http://www-ws.gov.taipei/001/Upload/297/attachment/ef1b9bfa-1116-4878-a77d-4423fb428a23.pdf" }
+    ]
+  }
+});
+
 export const ANIMAL_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => k.startsWith("animal:"));
+export const BUILDING_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => k.startsWith("building:"));
+// 計入破關的卡：地標、行政區、動物
+export const CORE_KEYS = Object.keys(KNOWLEDGE_CARDS).filter((k) => !k.startsWith("building:"));
 
 export const KNOWLEDGE_LICENSE = { label: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" };

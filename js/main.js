@@ -8,8 +8,9 @@ import { GameUI } from "./ui.js";
 import { PedestrianManager } from "./pedestrians.js";
 import { updateSeeThrough } from "./seeThrough.js";
 import { PassengerManager } from "./passengers.js";
-import { KNOWLEDGE_CARDS, KNOWLEDGE_LICENSE, ANIMAL_KEYS } from "./knowledgeCards.js";
+import { KNOWLEDGE_CARDS, KNOWLEDGE_LICENSE, ANIMAL_KEYS, BUILDING_KEYS, CORE_KEYS } from "./knowledgeCards.js";
 import { TreasureManager } from "./treasures.js";
+import { BuildingSpots } from "./buildings.js";
 import { loadCollected, saveCollected, clearCollected } from "./cardCollection.js";
 
 // ===== 1. 建立 Three.js 場景、紀念碑谷低視角攝影機與渲染器 =====
@@ -101,6 +102,9 @@ const passengers = new PassengerManager(
   (k) => k in KNOWLEDGE_CARDS && !collectedCards.has(k)
 );
 const treasures = new TreasureManager(city.streetTrees, ANIMAL_KEYS, (k) => collectedCards.has(k));
+const buildings = new BuildingSpots(KNOWLEDGE_CARDS, BUILDING_KEYS, city.blockTop, (k) => collectedCards.has(k));
+// 破關只看地標、行政區、動物卡；建築卡另外計數
+const countIn = (keys) => keys.filter((k) => collectedCards.has(k)).length;
 
 // 收下一張知識卡並跳出來給玩家看
 function collectCard(key) {
@@ -112,13 +116,14 @@ function collectCard(key) {
     saveCollected(collectedCards);
     ui.updateCollectionCount();
   }
+  const group = key.startsWith("building:") ? BUILDING_KEYS : CORE_KEYS;
   ui.showKnowledgeCard(card, {
-    collected: collectedCards.size,
-    total: Object.keys(KNOWLEDGE_CARDS).length,
+    collected: countIn(group),
+    total: group.length,
     isNew
   }, KNOWLEDGE_LICENSE);
   // 剛好收齊最後一張：先讓玩家看到這張卡，再跳破關畫面
-  if (isNew && collectedCards.size === Object.keys(KNOWLEDGE_CARDS).length) {
+  if (isNew && group === CORE_KEYS && countIn(CORE_KEYS) === CORE_KEYS.length) {
     saveCompletedDate();
     setTimeout(() => ui.showFinale(), 1500);
   }
@@ -371,10 +376,17 @@ ui.onTreasureClick = (id) => {
   ui.showToast(`在樹上發現了${KNOWLEDGE_CARDS[found.key].title}！`);
   collectCard(found.key);
 };
+ui.onBuildingClick = (key) => {
+  const spot = buildings.spotOf(key);
+  if (!spot || collectedCards.has(key)) return;
+  spawnCelebration(new THREE.Vector3(state.pos.x, buildings.markY, state.pos.z), 0x8fa3ba, 16);
+  ui.showToast(`找到了${KNOWLEDGE_CARDS[key].title}！`);
+  collectCard(key);
+};
 ui.initFinale({
   getInfo: () => ({
-    total: Object.keys(KNOWLEDGE_CARDS).length,
-    placeCount: Object.keys(KNOWLEDGE_CARDS).length - ANIMAL_KEYS.length,
+    total: CORE_KEYS.length,
+    placeCount: CORE_KEYS.length - ANIMAL_KEYS.length,
     animalCount: ANIMAL_KEYS.length,
     animalImages: ANIMAL_KEYS.map((k) => KNOWLEDGE_CARDS[k].image),
     date: completedDate()
@@ -646,6 +658,7 @@ function animate() {
   ui.updatePassengerStatus(onboardGroups, passengers.onboard.length, passengers.capacity);
   ui.updatePassengerLabels(camera, state.pos, passengers.waiting, passengers.capacity > 0);
   ui.updateTreasureMarks(camera, treasures.update(state.pos));
+  ui.updateBuildingMarks(camera, buildings.update(state.pos));
   ui.drawMinimap(state.pos, npcManager.npcs, TIME_PRESETS[state.timeKey].isNight, {
     waiting: passengers.waiting,
     destBlocks: onboardGroups.flatMap((g) => g.dest.blocks)
@@ -664,5 +677,5 @@ animate();
 
 // 測試用：網址加上 ?debug 才會開放，讓自動化測試能直接移動船與加分
 if (new URLSearchParams(location.search).has("debug")) {
-  window.__game = { state, passengers, addScore, switchPlayerBoat, getBoat: () => playerBoat, getZoom: () => zoomFactor, treasures, collectCard };
+  window.__game = { state, passengers, addScore, switchPlayerBoat, getBoat: () => playerBoat, getZoom: () => zoomFactor, treasures, buildings, collectCard };
 }
